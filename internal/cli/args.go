@@ -29,6 +29,14 @@ func ParseArguments(arguments []string)(Command,error){
 			if  err != nil {
 				return nil, err
 			}
+			if *fileName == "" && *remote == ""{
+				err = &ParseCommandErrors{
+						Code:ExitUsage,
+						Type:ErrorMissingArguments,
+						Message:"add requires file and remote",
+					}
+				return nil,err
+			}
 			if *fileName == ""{
 				err = &ParseCommandErrors{Code:ExitUsage,
 							  Type:ErrorMissingArguments,

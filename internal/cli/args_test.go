@@ -60,3 +60,22 @@ func TestParseArgsFailureAddFileMissingRemote(t *testing.T){
 		}
 	}
 }
+
+func TestParseArgsFailureAddFileMissingAllArguments(t *testing.T){
+
+	args := []string{"add"}
+	_,err := ParseArguments(args)
+	if err == nil {
+		t.Error("expected error none thrown")
+	}else{
+		var parseError *ParseCommandErrors
+		if errors.As(err,&parseError) {
+			if parseError.Code != ExitUsage{
+				t.Errorf("incorrect error code expected:%d got:%d",ExitUsage,
+										parseError.Code)
+			}
+		}else{
+			t.Error("error of wrong type")
+		}
+	}
+}
