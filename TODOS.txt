@@ -1,12 +1,6 @@
 Parse command args
 	- requirements:
-		[] add remote 
-Add Remote
-	-requirements: 
-Change Remote
-	- requriements: 
-Remove Remove: 
-	- requirements:  
+		[] add file  
 File descriptor passing via socket file
 	- requirements: 
 Compression 

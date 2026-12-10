@@ -1,4 +1,4 @@
-package main
+package cli 
 
 import "errors"
 import "flag"
@@ -24,12 +24,16 @@ func ParseArguments(arguments []string)(Command,error){
 			addFlags := flag.NewFlagSet("add",flag.ContinueOnError)
 			addFlags.SetOutput(os.Stderr)
 			fileName := addFlags.String("f","","filepath to sync")
-			remote := addFlags.String("r","","remote machine ip")
-			if err := addFlags.Parse(arguments[1:]); err != nil {
+			remote := addFlags.String("r","","remote machine ip") 
+			err := addFlags.Parse(arguments[1:])
+			if  err != nil {
 				return nil, err
 			}
 			if *fileName == ""{
-				return nil,errors.New("missing filepath -f name")
+				err = &ParseCommandErrors{Code:ExitUsage,
+							  Type:ErrorMissingArguments,
+							  Message:"missing file argument",}
+				return nil,err
 			}
 			if *remote == ""{
 				return nil,errors.New("missing remote -r argument")
