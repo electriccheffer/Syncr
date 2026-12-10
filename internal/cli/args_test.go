@@ -49,7 +49,7 @@ func TestParseArgsFailureAddFileMissingRemote(t *testing.T){
 	if err == nil {
 		t.Error("expected error none thrown")
 	}else{
-		var parseError *ParseComandErrors
+		var parseError *ParseCommandErrors
 		if errors.As(err,&parseError) {
 			if parseError.Code != ExitUsage{
 				t.Errorf("incorrect error code expected:%d got:%d",ExitUsage,

@@ -36,7 +36,10 @@ func ParseArguments(arguments []string)(Command,error){
 				return nil,err
 			}
 			if *remote == ""{
-				return nil,errors.New("missing remote -r argument")
+				err = &ParseCommandErrors{Code:ExitUsage,
+							  Type:ErrorMissingArguments,
+							  Message:"missing remote argument"}
+				return nil,err
 			}
 			return &AddCommand{FileName:*fileName,Remote:*remote}, nil
 		
