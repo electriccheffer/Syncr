@@ -1,6 +1,5 @@
 package cli 
 
-import "errors"
 import "flag"
 import "os"
 
@@ -51,7 +50,10 @@ func ParseArguments(arguments []string)(Command,error){
 			}
 			return &AddCommand{FileName:*fileName,Remote:*remote}, nil
 		
-		default: 
-			return nil,errors.New("invalid arguments")		
+		default:
+			err :=  &ParseCommandErrors{Code:ExitUsage,
+							  Type:ErrorMissingArguments,
+							  Message:"invalid command"}
+			return nil,err		
 	}
 }
