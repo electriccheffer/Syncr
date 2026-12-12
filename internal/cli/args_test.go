@@ -2,6 +2,11 @@ package cli
 
 import "testing"
 import "errors"
+import "net"
+import "path/filepath"
+import "os"
+import "github.com/electriccheffer/Syncr/internal/ipc"
+
 
 func TestParseArgsSuccessAddFile(t *testing.T){
 
@@ -97,5 +102,86 @@ func TestParseArgsInvalidSecondCommand(t *testing.T){
 
 			t.Error("error of wrong type")
 		}
+	}
+}
+
+type UnixDialerMock struct{
+	
+	connection ipc.UnixConnection
+	dialerError error
+}
+
+func (udm *UnixDialerMock) DialUnix(address string)(ipc.UnixConnection,error){
+
+	if udm.dialerError != nil{
+		return nil,udm.dialerError
+	}
+	return udm.connection,nil
+
+}
+
+func NewUnixDialerMock(connection ipc.UnixConnection,dialerError error)*UnixDialerMock{
+	
+	udm := &UnixDialerMock{connection:connection,dialerError:dialerError}
+	return udm
+}
+
+type UnixConnectionMock struct{
+	
+	writeError error
+	closeError error 
+}
+
+func (ucm *UnixConnectionMock) WriteMessageUnix(b []byte, oob []byte,
+						address *net.UnixAddr)(int,int,int,error){
+
+	if ucm.writeError != nil {
+		return 0,0,0,ucm.writeError 
+	}
+	return 1,1,1,nil
+}
+
+func (ucm *UnixConnectionMock) Close()error{
+
+	if ucm.closeError != nil {
+		return ucm.closeError
+	}
+	return nil
+}
+
+func NewUnixConnectionMock(writeError error, closeError error)*UnixConnectionMock{
+
+	ucm := &UnixConnectionMock{writeError:writeError,closeError:closeError}
+	return ucm
+}
+
+
+func NewAddCommand(fileName string, remote string, dialer ipc.UnixDialer,
+						   connection ipc.UnixConnection)*AddCommand{
+
+	ac := &AddCommand{FileName:fileName,Remote:remote,
+			       Dialer:dialer,Connection:connection}
+	return ac
+}
+
+func TestAddCommandSuccessCase(t *testing.T){
+
+	directory := t.TempDir()
+	sockPath := filepath.Join(directory,"syncFile.txt")
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	file,err := os.OpenFile(sockPath,flags,mode)
+	defer file.Close()
+	if err != nil {	
+		t.Errorf("unexpected error creating file:%s",err.Error())
+	}
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,nil)
+	addCommand := NewAddCommand(sockPath,remote,dialer,connection) 
+	err = addCommand.Run()
+	if err != nil {
+
+		t.Errorf("Error thrown: %s",err.Error())
 	}
 }

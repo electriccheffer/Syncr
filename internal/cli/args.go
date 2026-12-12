@@ -2,6 +2,9 @@ package cli
 
 import "flag"
 import "os"
+import "syscall"
+import "github.com/electriccheffer/Syncr/internal/fsutil"
+import "github.com/electriccheffer/Syncr/internal/ipc"
 
 type Command interface {
 	Run()error
@@ -9,12 +12,45 @@ type Command interface {
 
 type AddCommand struct{
 	FileName string
-	Remote string 
+	Remote string
+	Dialer ipc.UnixDialer
+	Connection ipc.UnixConnection	
 }
 
 func (ac *AddCommand) Run()error{
+	
+	syncable,err := fsutil.SyncableFile(ac.FileName)
+	if err != nil {
+		return err
+	}
+	if syncable {
+		//TODO:Create Opener Wrapper class
+		file,err := os.OpenFile(ac.FileName,os.O_RDONLY,0)
+		if err != nil {
+			return err
+		}
+		oob := syscall.UnixRights(int(file.Fd()))
+		connection, err := ac.Dialer.DialUnix(ac.Remote)
+		if err != nil {
+			return err 
+		}
+		_,_,_,err = connection.WriteMessageUnix([]byte{0},oob,nil)
+		if err != nil {
+			return err
+		}
+		err = connection.Close()
+		if err != nil {
+			return err
+		}
+		return nil
+	}else{
+
+		// return error
+	}
+	
 	return nil
 }
+
 
 func ParseArguments(arguments []string)(Command,error){
 	mode := arguments[0]

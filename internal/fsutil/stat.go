@@ -1,6 +1,18 @@
 package fsutil
 
 import "os"
+import "io"
+
+type FileHandle interface {
+	
+	io.ReadWriteCloser
+}
+
+type  Opener interface{
+
+	Open(path string)FileHandle
+}
+
 
 func SyncableFile(path string)(bool,error){
 	

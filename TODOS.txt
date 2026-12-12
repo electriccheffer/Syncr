@@ -1,8 +1,7 @@
-Parse command args
-	- requirements:
-		[] add file  
 File descriptor passing via socket file
-	- requirements: 
+	- requirements: checks that the file exists and is syncable then connects to the socket
+		        file and sends the file pointer. Doesn't listen for lower daemon level
+			errors.  
 Compression 
 	- requirements: 
 Encryption
