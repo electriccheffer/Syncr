@@ -109,7 +109,6 @@ type UnixDialerMock struct{
 	
 	connection ipc.UnixConnection
 	dialerError error
-	socket string
 }
 
 func (udm *UnixDialerMock) DialUnix()(ipc.UnixConnection,error){
@@ -168,10 +167,10 @@ func NewAddCommand(fileName string, remote string, dialer ipc.UnixDialer,
 func TestAddCommandSuccessCase(t *testing.T){
 
 	directory := t.TempDir()
-	sockPath := filepath.Join(directory,"syncFile.txt")
+	path := filepath.Join(directory,"syncFile.txt")
 	flags := os.O_CREATE
 	mode := os.FileMode(0666)
-	file,err := os.OpenFile(sockPath,flags,mode)
+	file,err := os.OpenFile(path,flags,mode)
 	defer file.Close()
 	if err != nil {	
 		t.Errorf("unexpected error creating file:%s",err.Error())
@@ -179,10 +178,33 @@ func TestAddCommandSuccessCase(t *testing.T){
 	remote := "123.456.789.123"
 	connection := NewUnixConnectionMock(nil,nil)
 	dialer := NewUnixDialerMock(connection,nil)
-	addCommand := NewAddCommand(sockPath,remote,dialer,connection) 
+	addCommand := NewAddCommand(path,remote,dialer,connection) 
 	err = addCommand.Run()
 	if err != nil {
 
 		t.Errorf("Error thrown: %s",err.Error())
 	}
 }
+
+func TestAddCommandNonSysncable(t *testing.T){
+	
+	directory := t.TempDir()
+	path := filepath.Join(directory,"nofile.txt")
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,nil)
+	addCommand := NewAddCommand(path,remote,dialer,connection)
+	err := addCommand.Run()
+	if err == nil {
+		t.Error("error was not thrown")
+	}else{
+		if !errors.Is(err,os.ErrNotExist){
+			t.Errorf("incorrect error thrown: %s", err.Error())
+		}	
+	} 	
+
+}
+
+
+//TODO: Test non-sysncable file case
+//TODO: Test no permissions case for syncable -> Refactor

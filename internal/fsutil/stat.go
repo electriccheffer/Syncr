@@ -13,7 +13,6 @@ type  Opener interface{
 	Open(path string)FileHandle
 }
 
-
 func SyncableFile(path string)(bool,error){
 	
 	fileInformation, err := os.Stat(path)		
