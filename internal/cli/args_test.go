@@ -109,9 +109,10 @@ type UnixDialerMock struct{
 	
 	connection ipc.UnixConnection
 	dialerError error
+	socket string
 }
 
-func (udm *UnixDialerMock) DialUnix(address string)(ipc.UnixConnection,error){
+func (udm *UnixDialerMock) DialUnix()(ipc.UnixConnection,error){
 
 	if udm.dialerError != nil{
 		return nil,udm.dialerError

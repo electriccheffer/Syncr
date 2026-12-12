@@ -30,7 +30,7 @@ func (ac *AddCommand) Run()error{
 			return err
 		}
 		oob := syscall.UnixRights(int(file.Fd()))
-		connection, err := ac.Dialer.DialUnix(ac.Remote)
+		connection, err := ac.Dialer.DialUnix()
 		if err != nil {
 			return err 
 		}

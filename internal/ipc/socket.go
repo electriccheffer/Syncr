@@ -3,7 +3,7 @@ package ipc
 import "net"
 
 type UnixDialer interface {
-	DialUnix(address string)(UnixConnection,error)
+	DialUnix()(UnixConnection,error)
 }
 
 type UnixConnection interface{
