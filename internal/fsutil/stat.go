@@ -14,6 +14,15 @@ type  Opener interface{
 	Open(path string)(FileHandle,error)
 }
 
+type FileOpener struct{}
+
+func (fo *FileOpener) Open(path string)(FileHandle,error){
+
+	flags := os.O_RDONLY
+	mode := os.FileMode(0666)
+	return os.OpenFile(path,flags,mode)
+}
+
 func SyncableFile(path string)(bool,error){
 	
 	fileInformation, err := os.Stat(path)		

@@ -297,3 +297,35 @@ func TestAddCommandNoPermissionsForSyncFile(t *testing.T){
 		}		
 	}
 }
+
+//TODO:Integration test with a real opener
+func TestAddCommandIntegrationOpener(t *testing.T){
+	
+	directory := t.TempDir()
+	filePath := filepath.Join(directory,"syncfile")
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	file,err := os.OpenFile(filePath,flags,mode)
+	defer file.Close()
+	if err != nil {
+
+		t.Errorf("unexpected error creating the sync file:%s",err.Error())
+	}
+	
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,nil)
+	opener := &fsutil.FileOpener{}
+	addCommand := NewAddCommand(filePath,remote,dialer,connection,opener)
+	err = addCommand.Run()
+	if err != nil{
+		t.Errorf("no error expected: %s",err.Error())
+	}
+}
+
+//TODO: Test UnixDialer errors
+//TODO: Integration test with real UnixDialer
+//TODO: Test UnixConnection errors
+//TODO: Test UnixConnection Close errors
+//TODO: Integration test with real UnixConnection
+//TODO: Integration test with ParseArguments

@@ -39,14 +39,17 @@ func (ac *AddCommand) Run()error{
 			return err
 		}
 		oob := syscall.UnixRights(int(file.Fd()))
+		//TODO: Test UnixDialer errors 
 		connection, err := ac.Dialer.DialUnix()
 		if err != nil {
 			return err 
 		}
+		//TODO: Test UnixConnection errors
 		_,_,_,err = connection.WriteMessageUnix([]byte{0},oob,nil)
 		if err != nil {
 			return err
 		}
+		//TODO: Test UnixConnection Close errors
 		err = connection.Close()
 		if err != nil {
 			return err
