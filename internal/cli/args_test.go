@@ -269,7 +269,6 @@ func TestAddCommandNonSyncableFileNotDirOrFile(t *testing.T){
 }
 
 
-//TODO: Test no permissions case for syncable -> Refactor
 func TestAddCommandNoPermissionsForSyncFile(t *testing.T){
 	
 	directory := t.TempDir()
@@ -289,6 +288,12 @@ func TestAddCommandNoPermissionsForSyncFile(t *testing.T){
 	addCommand := NewAddCommand(filePath,remote,dialer,connection,opener)
 	err = addCommand.Run()
 	if err != nil {
-		
+		var fileSystemError *ParseCommandErrors
+		if errors.As(err,&fileSystemError){
+			if fileSystemError.Code != ExitNoPermissions{
+				t.Errorf("Incorrect error expected:%d got:%d",
+					 ExitNoPermissions,fileSystemError.Code)
+			}
+		}		
 	}
 }
