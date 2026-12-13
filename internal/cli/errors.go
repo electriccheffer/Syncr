@@ -5,12 +5,14 @@ const (
 	ExitOK	  = 0
 	ExitUsage = 2
 	ExitUnsyncable = 22
+	ExitNoPermissions = 13
 )
 
 var (
 	
 	ErrorMissingArguments = errors.New("missing arguments: ")
 	ErrorUnsyncableFile = errors.New("unsyncable file: ")
+	ErrorFilePermissions = errors.New("no permissions on file:")
 )
 
 type ParseCommandErrors struct{

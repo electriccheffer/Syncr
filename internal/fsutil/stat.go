@@ -6,11 +6,12 @@ import "io"
 type FileHandle interface {
 	
 	io.ReadWriteCloser
+	Fd() uintptr
 }
 
 type  Opener interface{
 
-	Open(path string)FileHandle
+	Open(path string)(FileHandle,error)
 }
 
 func SyncableFile(path string)(bool,error){

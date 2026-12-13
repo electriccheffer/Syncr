@@ -3,6 +3,7 @@ package cli
 import "flag"
 import "os"
 import "syscall"
+import "errors"
 import "github.com/electriccheffer/Syncr/internal/fsutil"
 import "github.com/electriccheffer/Syncr/internal/ipc"
 
@@ -15,6 +16,7 @@ type AddCommand struct{
 	Remote string
 	Dialer ipc.UnixDialer
 	Connection ipc.UnixConnection	
+	Opener fsutil.Opener
 }
 
 func (ac *AddCommand) Run()error{
@@ -24,9 +26,16 @@ func (ac *AddCommand) Run()error{
 		return err
 	}
 	if syncable {
-		//TODO:Create Opener Wrapper class
-		file,err := os.OpenFile(ac.FileName,os.O_RDONLY,0)
+		file,err := ac.Opener.Open(ac.FileName)
 		if err != nil {
+			if errors.Is(err,os.ErrPermission){
+				err = &ParseCommandErrors{
+					Code:ExitNoPermissions,
+					Type:ErrorFilePermissions,
+					Message:ac.FileName,
+					}
+				return err
+			}	
 			return err
 		}
 		oob := syscall.UnixRights(int(file.Fd()))
@@ -45,7 +54,7 @@ func (ac *AddCommand) Run()error{
 		return nil
 	}else{
 		err = &ParseCommandErrors{
-			Code:22,
+			Code:ExitUnsyncable,
 			Type: ErrorUnsyncableFile,
 			Message:ac.FileName,
 		}			

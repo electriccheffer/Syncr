@@ -6,6 +6,7 @@ import "net"
 import "path/filepath"
 import "os"
 import "github.com/electriccheffer/Syncr/internal/ipc"
+import "github.com/electriccheffer/Syncr/internal/fsutil"
 
 func TestParseArgsSuccessAddFile(t *testing.T){
 
@@ -148,6 +149,28 @@ func (ucm *UnixConnectionMock) Close()error{
 	return nil
 }
 
+type MockOpener struct{
+	
+	fileError error
+}
+
+func (mo *MockOpener) Open(path string)(fsutil.FileHandle,error){
+
+	if mo.fileError != nil{
+		return nil,mo.fileError
+	}
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	return os.OpenFile(path,flags,mode)
+}
+
+func NewMockFileOpener(fileError error)*MockOpener{
+	mfo := &MockOpener{
+		fileError: fileError,
+	}
+	return mfo
+}
+
 func NewUnixConnectionMock(writeError error, closeError error)*UnixConnectionMock{
 
 	ucm := &UnixConnectionMock{writeError:writeError,closeError:closeError}
@@ -156,10 +179,11 @@ func NewUnixConnectionMock(writeError error, closeError error)*UnixConnectionMoc
 
 
 func NewAddCommand(fileName string, remote string, dialer ipc.UnixDialer,
-						   connection ipc.UnixConnection)*AddCommand{
+		   connection ipc.UnixConnection, opener fsutil.Opener)*AddCommand{
 
 	ac := &AddCommand{FileName:fileName,Remote:remote,
-			       Dialer:dialer,Connection:connection}
+			       Dialer:dialer,Connection:connection,
+			       Opener:opener}
 	return ac
 }
 
@@ -177,7 +201,8 @@ func TestAddCommandSuccessCase(t *testing.T){
 	remote := "123.456.789.123"
 	connection := NewUnixConnectionMock(nil,nil)
 	dialer := NewUnixDialerMock(connection,nil)
-	addCommand := NewAddCommand(path,remote,dialer,connection) 
+	opener := NewMockFileOpener(nil)
+	addCommand := NewAddCommand(path,remote,dialer,connection,opener) 
 	err = addCommand.Run()
 	if err != nil {
 
@@ -192,7 +217,8 @@ func TestAddCommandNonSyncableNoExist(t *testing.T){
 	remote := "123.456.789.123"
 	connection := NewUnixConnectionMock(nil,nil)
 	dialer := NewUnixDialerMock(connection,nil)
-	addCommand := NewAddCommand(path,remote,dialer,connection)
+	opener := NewMockFileOpener(nil)
+	addCommand := NewAddCommand(path,remote,dialer,connection,opener)
 	err := addCommand.Run()
 	if err == nil {
 		t.Error("error was not thrown")
@@ -204,7 +230,6 @@ func TestAddCommandNonSyncableNoExist(t *testing.T){
 
 }
 
-//TODO: Test non-sysncable file case
 func TestAddCommandNonSyncableFileNotDirOrFile(t *testing.T){
 
 	unsyncable,err := os.MkdirTemp("/tmp","sock-") 
@@ -225,7 +250,8 @@ func TestAddCommandNonSyncableFileNotDirOrFile(t *testing.T){
 	remote := "123.456.789.123"
 	connection := NewUnixConnectionMock(nil,nil)
 	dialer := NewUnixDialerMock(connection,nil)
-	addCommand := NewAddCommand(unsyncablePath,remote,dialer,connection)
+	opener := NewMockFileOpener(nil)
+	addCommand := NewAddCommand(unsyncablePath,remote,dialer,connection,opener)
 	err = addCommand.Run()
 	if err == nil{
 		t.Error("no error thrown")
@@ -244,3 +270,25 @@ func TestAddCommandNonSyncableFileNotDirOrFile(t *testing.T){
 
 
 //TODO: Test no permissions case for syncable -> Refactor
+func TestAddCommandNoPermissionsForSyncFile(t *testing.T){
+	
+	directory := t.TempDir()
+	filePath := filepath.Join(directory,"syncfile")
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	file,err := os.OpenFile(filePath,flags,mode)
+	defer file.Close()
+	if err != nil {
+		t.Errorf("unexpected error creating file:%s",err.Error())
+	}
+	
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,nil)
+	opener := NewMockFileOpener(os.ErrPermission)
+	addCommand := NewAddCommand(filePath,remote,dialer,connection,opener)
+	err = addCommand.Run()
+	if err != nil {
+		
+	}
+}
