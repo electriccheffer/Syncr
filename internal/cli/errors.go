@@ -4,11 +4,13 @@ import "errors"
 const (
 	ExitOK	  = 0
 	ExitUsage = 2
+	ExitUnsyncable = 22
 )
 
 var (
 	
 	ErrorMissingArguments = errors.New("missing arguments: ")
+	ErrorUnsyncableFile = errors.New("unsyncable file: ")
 )
 
 type ParseCommandErrors struct{

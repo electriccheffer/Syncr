@@ -44,8 +44,12 @@ func (ac *AddCommand) Run()error{
 		}
 		return nil
 	}else{
-
-		// return error
+		err = &ParseCommandErrors{
+			Code:22,
+			Type: ErrorUnsyncableFile,
+			Message:ac.FileName,
+		}			
+		return err 
 	}
 	
 	return nil

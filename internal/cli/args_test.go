@@ -7,7 +7,6 @@ import "path/filepath"
 import "os"
 import "github.com/electriccheffer/Syncr/internal/ipc"
 
-
 func TestParseArgsSuccessAddFile(t *testing.T){
 
 	args := []string{"add","-f","somefile.txt","-r","123.456.789.123"}
@@ -186,7 +185,7 @@ func TestAddCommandSuccessCase(t *testing.T){
 	}
 }
 
-func TestAddCommandNonSysncable(t *testing.T){
+func TestAddCommandNonSyncableNoExist(t *testing.T){
 	
 	directory := t.TempDir()
 	path := filepath.Join(directory,"nofile.txt")
@@ -205,6 +204,43 @@ func TestAddCommandNonSysncable(t *testing.T){
 
 }
 
-
 //TODO: Test non-sysncable file case
+func TestAddCommandNonSyncableFileNotDirOrFile(t *testing.T){
+
+	unsyncable,err := os.MkdirTemp("/tmp","sock-") 
+	if err != nil {
+		t.Errorf("unexpected error creating temp directory:%s",err.Error())
+	}
+	t.Cleanup(func() {_ = os.RemoveAll(unsyncable)})
+	unsyncablePath := filepath.Join(unsyncable,"unsyncable")
+	sockAddress := &net.UnixAddr{
+		Name:unsyncablePath,
+		Net: "unix",
+	}
+	sockFile,err := net.ListenUnix("unix",sockAddress)
+	defer sockFile.Close() 
+	if err != nil {
+		t.Errorf("unexpected errror creating socket file:%s",err.Error())
+	}
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,nil)
+	addCommand := NewAddCommand(unsyncablePath,remote,dialer,connection)
+	err = addCommand.Run()
+	if err == nil{
+		t.Error("no error thrown")
+	}else{
+		var fileSystemError *ParseCommandErrors
+		if errors.As(err,&fileSystemError){
+			if fileSystemError.Code != 22 {
+				t.Errorf("unexpected error code expected:%d got:%d",22,
+									fileSystemError.Code)
+			}
+		}else{
+			t.Error("error of wrong type")
+		}
+	}
+}
+
+
 //TODO: Test no permissions case for syncable -> Refactor
