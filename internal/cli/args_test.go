@@ -298,7 +298,6 @@ func TestAddCommandNoPermissionsForSyncFile(t *testing.T){
 	}
 }
 
-//TODO:Integration test with a real opener
 func TestAddCommandIntegrationOpener(t *testing.T){
 	
 	directory := t.TempDir()
@@ -324,6 +323,45 @@ func TestAddCommandIntegrationOpener(t *testing.T){
 }
 
 //TODO: Test UnixDialer errors
+func TestAddCommandUnixDialerErrorsMissingSocket(t *testing.T){
+	
+	directory := t.TempDir()
+	filePath := filepath.Join(directory,"syncfile")
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	file,err := os.OpenFile(filePath,flags,mode)
+	defer file.Close()
+	if err != nil {
+		t.Errorf("unexpected error creating sync file:%s",err.Error())
+	}
+	
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,os.ErrNotExist)
+	opener := &fsutil.FileOpener{}
+	addCommand := NewAddCommand(filePath,remote,dialer,connection,opener)
+	err = addCommand.Run()
+	if err == nil{
+		t.Error("expected error none thrown")
+	}else{
+		var socketError *ipc.SocketError
+		if errors.As(err,&socketError){
+			if socketError.Code != ipc.MissingSocketFile{
+				t.Errorf("incorrect error code expected:%d got:%d",
+									ipc.MissingSocketFile,
+									socketError.Code)
+			}  
+		}else{
+			t.Error("error is of incorrect type")
+		}	
+	}
+		
+}
+
+//Not a socket 
+//No listener
+//No permissions
+
 //TODO: Integration test with real UnixDialer
 //TODO: Test UnixConnection errors
 //TODO: Test UnixConnection Close errors
