@@ -185,13 +185,21 @@ type MockOpener struct{
 }
 
 func (mo *MockOpener) Open(path string)(fsutil.FileHandle,error){
-
-	if mo.fileError != nil{
-		return nil,mo.fileError
-	}
 	flags := os.O_CREATE
 	mode := os.FileMode(0666)
-	return os.OpenFile(path,flags,mode)
+	file,err := os.OpenFile(path,flags,mode)
+	if mo.fileError != nil{
+		if errors.Is(mo.fileError,os.ErrPermission){
+			err = &ParseCommandErrors{
+				Code:ExitNoPermissions,
+				Type:ErrorFilePermissions,
+				Message:path,
+				}
+			return nil,err
+		}
+		return nil,mo.fileError
+	}
+	return file,err
 }
 
 func NewMockFileOpener(fileError error)*MockOpener{

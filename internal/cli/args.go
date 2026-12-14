@@ -3,7 +3,6 @@ package cli
 import "flag"
 import "os"
 import "syscall"
-import "errors"
 import "github.com/electriccheffer/Syncr/internal/fsutil"
 import "github.com/electriccheffer/Syncr/internal/ipc"
 
@@ -27,15 +26,9 @@ func (ac *AddCommand) Run()error{
 	}
 	if syncable {
 		file,err := ac.Opener.Open(ac.FileName)
+		//TODO: Move error checks
 		if err != nil {
-			if errors.Is(err,os.ErrPermission){
-				err = &ParseCommandErrors{
-					Code:ExitNoPermissions,
-					Type:ErrorFilePermissions,
-					Message:ac.FileName,
-					}
-				return err
-			}	
+				
 			return err
 		}
 		oob := syscall.UnixRights(int(file.Fd()))
