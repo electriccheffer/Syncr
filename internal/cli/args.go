@@ -56,6 +56,14 @@ func (ac *AddCommand) Run()error{
 					Message:"not a socket file", 
 				}
 			}
+			if errors.Is(err,syscall.ECONNREFUSED){
+				return &ipc.SocketError{
+					Code:ipc.ConnectionRefused,
+					Type:ipc.ErrorNoListener,
+					Message: "no listener at the socket " +
+						  "file, check daemon",
+				}
+			}
 			return err 
 		}
 		//TODO: Test UnixConnection errors
