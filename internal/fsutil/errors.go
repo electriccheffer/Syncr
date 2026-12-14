@@ -4,12 +4,17 @@ import "errors"
 
 const (
 
-	UnsyncableFile = 22	
+	UnsyncableFile = 22
+	FilePermissions = 1
+	FileExistance = 2
+			
 )
 
 var (
 
 	ErrorUnsysncableFile = errors.New("unsyncable file: ")
+	ErrorFilePermissions = errors.New("file permissions error:")
+	ErrorFileNoExist = errors.New("file does not exist: ")	
 )
 
 type FSUtilError struct{

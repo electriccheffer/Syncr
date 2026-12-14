@@ -2,6 +2,8 @@ package fsutil
 
 import "os"
 import "io"
+import "syscall"
+import "errors"
 
 type FileHandle interface {
 	
@@ -20,7 +22,16 @@ func (fo *FileOpener) Open(path string)(FileHandle,error){
 
 	flags := os.O_RDONLY
 	mode := os.FileMode(0666)
-	return os.OpenFile(path,flags,mode)
+	file,err := os.OpenFile(path,flags,mode)
+	if errors.Is(err,syscall.EPERM){
+		err = &FSUtilError{
+			Code:FilePermissions,
+			Type:ErrorFilePermissions,
+			Message:path,
+			}
+			return nil,err
+	}
+	return file,err 
 }
 
 func SyncableFile(path string)(bool,error){

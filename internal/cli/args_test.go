@@ -190,12 +190,20 @@ func (mo *MockOpener) Open(path string)(fsutil.FileHandle,error){
 	file,err := os.OpenFile(path,flags,mode)
 	if mo.fileError != nil{
 		if errors.Is(mo.fileError,os.ErrPermission){
-			err = &ParseCommandErrors{
-				Code:ExitNoPermissions,
-				Type:ErrorFilePermissions,
+			err = &fsutil.FSUtilError{
+				Code:fsutil.FilePermissions,
+				Type:fsutil.ErrorFilePermissions,
 				Message:path,
 				}
 			return nil,err
+		}
+		if errors.Is(mo.fileError,syscall.ENOENT){
+			err = &fsutil.FSUtilError{
+				Code: fsutil.FileExistance,
+				Type: fsutil.ErrorFileNoExist,
+				Message: path,
+			}
+			
 		}
 		return nil,mo.fileError
 	}
