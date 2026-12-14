@@ -109,13 +109,42 @@ func TestParseArgsInvalidSecondCommand(t *testing.T){
 type UnixDialerMock struct{
 	
 	connection ipc.UnixConnection
-	dialerError error
+	err	     error
 }
 
 func (udm *UnixDialerMock) DialUnix()(ipc.UnixConnection,error){
 
-	if udm.dialerError != nil{
-		return nil,udm.dialerError
+	if udm.err != nil{
+		if errors.Is(udm.err,syscall.ENOENT){
+				return nil,&ipc.SocketError{
+					Code:ipc.MissingSocketFile,
+					Type:ipc.ErrorMissingSocket,
+					Message:"socket file does not exist",
+				}
+			}
+			if errors.Is(udm.err,syscall.ENOTSOCK){
+				return nil,&ipc.SocketError{
+					Code:ipc.NotSocketFile,
+					Type:ipc.ErrorNotSocketFile,
+					Message:"not a socket file", 
+				}
+			}
+			if errors.Is(udm.err,syscall.ECONNREFUSED){
+				return nil,&ipc.SocketError{
+					Code:ipc.ConnectionRefused,
+					Type:ipc.ErrorNoListener,
+					Message: "no listener at the socket " +
+						  "file, check daemon",
+				}
+			}
+			if errors.Is(udm.err,syscall.EPERM){
+				return nil,&ipc.SocketError{
+					Code:ipc.FilePermission,
+					Type:ipc.ErrorFilePermission,
+					Message:"no access for the socket file",
+				}
+			}	
+		return nil,udm.err
 	}
 	return udm.connection,nil
 
@@ -123,7 +152,7 @@ func (udm *UnixDialerMock) DialUnix()(ipc.UnixConnection,error){
 
 func NewUnixDialerMock(connection ipc.UnixConnection,dialerError error)*UnixDialerMock{
 	
-	udm := &UnixDialerMock{connection:connection,dialerError:dialerError}
+	udm := &UnixDialerMock{connection:connection,err:dialerError}
 	return udm
 }
 
@@ -431,7 +460,42 @@ func TestAddCommandUnixDialerErrorsNoSocketListener(t *testing.T){
 
 }
 //No permissions
+func TestAddCommandUnixDialerErrorNoPermissions(t *testing.T){
+	
+	directory := t.TempDir()
+	filePath := filepath.Join(directory,"syncfile")
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	file,err := os.OpenFile(filePath,flags,mode)
+	defer file.Close()
+	if err != nil {
+		t.Errorf("unexpected error creating sync file:%s",err.Error())
+	}
+	
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,syscall.EPERM)
+	opener := &fsutil.FileOpener{}
+	addCommand := NewAddCommand(filePath,remote,dialer,connection,opener)
+	err = addCommand.Run()
+	if err == nil{
+		t.Error("expected error none thrown")
+	}else{
+		var socketError *ipc.SocketError
+		if errors.As(err,&socketError){
+			if socketError.Code != ipc.FilePermission{
+				t.Errorf("incorrect error code expected:%d got:%d",
+								ipc.FilePermission,
+								socketError.Code)
+			}  
+		}else{
+			t.Error("error is of incorrect type")
+		}	
+	}
 
+
+
+}
 //TODO: Integration test with real UnixDialer
 //TODO: Test UnixConnection errors
 //TODO: Test UnixConnection Close errors
