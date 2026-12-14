@@ -26,23 +26,22 @@ func (ac *AddCommand) Run()error{
 	}
 	if syncable {
 		file,err := ac.Opener.Open(ac.FileName)
-		//TODO: Move error checks
 		if err != nil {
 				
 			return err
 		}
 		oob := syscall.UnixRights(int(file.Fd()))
-		connection, err := ac.Dialer.DialUnix()
+		ac.Connection, err = ac.Dialer.DialUnix()
 		if err != nil {
 			return err 
 		}
 		//TODO: Test UnixConnection errors
-		_,_,err = connection.WriteMsgUnix([]byte{0},oob,nil)
+		_,_,err = ac.Connection.WriteMsgUnix([]byte{0},oob,nil)
 		if err != nil {
 			return err
 		}
 		//TODO: Test UnixConnection Close errors
-		err = connection.Close()
+		err = ac.Connection.Close()
 		if err != nil {
 			return err
 		}

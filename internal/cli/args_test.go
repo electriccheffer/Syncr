@@ -511,6 +511,49 @@ func TestAddCommandUnixDialerErrorNoPermissions(t *testing.T){
 }
 
 //TODO: Integration test with real UnixDialer
+func TestAddCommandUnixDialerIntegration(t *testing.T){
+	
+	socketDir,err := os.MkdirTemp("/tmp","sock-") 
+	if err != nil {
+		t.Errorf("unexpected error creating temp directory:%s",err.Error())
+	}
+	t.Cleanup(func() {_ = os.RemoveAll(socketDir)})
+	socketPath := filepath.Join(socketDir,"s.sock")
+	listener, err := net.ListenUnix("unix",&net.UnixAddr{Name:socketPath,Net:"unix"})
+	if err != nil {
+		t.Errorf("unexpected error:%s ",err.Error())
+	}
+	t.Cleanup(func() {_ = listener.Close()})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			conn,err := listener.AcceptUnix()
+			if err != nil{
+				return
+			}
+			_ = conn.Close()
+		}
+	}() 
+	directory := t.TempDir()
+	syncFilePath := filepath.Join(directory,"syncfile")
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	file,err := os.OpenFile(syncFilePath,flags,mode)
+	defer file.Close()	
+	if err != nil{
+		t.Errorf("unexpected error creating sync file:%s",err.Error())
+	}
+	remote := "123.456.789.123"
+	dialer := ipc.NewSocketDialer(socketPath) 
+	opener := &fsutil.FileOpener{}
+	addCommand := NewAddCommand(syncFilePath,remote,dialer,nil,opener)
+	err = addCommand.Run()
+	if err != nil {
+		t.Errorf("unexpected error thrown: %s",err.Error())
+	}
+}
+
 //TODO: Test UnixConnection errors
 //TODO: Test UnixConnection Close errors
 //TODO: Integration test with real UnixConnection
