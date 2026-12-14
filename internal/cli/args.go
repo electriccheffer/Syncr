@@ -37,7 +37,7 @@ func (ac *AddCommand) Run()error{
 			return err 
 		}
 		//TODO: Test UnixConnection errors
-		_,_,_,err = connection.WriteMessageUnix([]byte{0},oob,nil)
+		_,_,err = connection.WriteMsgUnix([]byte{0},oob,nil)
 		if err != nil {
 			return err
 		}

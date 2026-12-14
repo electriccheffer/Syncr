@@ -162,13 +162,13 @@ type UnixConnectionMock struct{
 	closeError error 
 }
 
-func (ucm *UnixConnectionMock) WriteMessageUnix(b []byte, oob []byte,
-						address *net.UnixAddr)(int,int,int,error){
+func (ucm *UnixConnectionMock) WriteMsgUnix(b []byte, oob []byte,
+						address *net.UnixAddr)(int,int,error){
 
 	if ucm.writeError != nil {
-		return 0,0,0,ucm.writeError 
+		return 0,0,ucm.writeError 
 	}
-	return 1,1,1,nil
+	return 1,1,nil
 }
 
 func (ucm *UnixConnectionMock) Close()error{
@@ -368,7 +368,6 @@ func TestAddCommandIntegrationOpener(t *testing.T){
 	}
 }
 
-//TODO: Test UnixDialer errors
 func TestAddCommandUnixDialerErrorsMissingSocket(t *testing.T){
 	
 	directory := t.TempDir()
@@ -404,7 +403,6 @@ func TestAddCommandUnixDialerErrorsMissingSocket(t *testing.T){
 		
 }
 
-//Not a socket
 func TestAddcommandUnixDialerErrorsNotSocketFile(t *testing.T){
 	
 	directory := t.TempDir()
@@ -439,7 +437,6 @@ func TestAddcommandUnixDialerErrorsNotSocketFile(t *testing.T){
 	}
 }
  
-//No listener
 func TestAddCommandUnixDialerErrorsNoSocketListener(t *testing.T){
 	
 	directory := t.TempDir()
@@ -475,7 +472,7 @@ func TestAddCommandUnixDialerErrorsNoSocketListener(t *testing.T){
 
 
 }
-//No permissions
+
 func TestAddCommandUnixDialerErrorNoPermissions(t *testing.T){
 	
 	directory := t.TempDir()
@@ -512,6 +509,7 @@ func TestAddCommandUnixDialerErrorNoPermissions(t *testing.T){
 
 
 }
+
 //TODO: Integration test with real UnixDialer
 //TODO: Test UnixConnection errors
 //TODO: Test UnixConnection Close errors
