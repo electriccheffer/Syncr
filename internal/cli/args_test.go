@@ -5,6 +5,7 @@ import "errors"
 import "net"
 import "path/filepath"
 import "os"
+import "syscall"
 import "github.com/electriccheffer/Syncr/internal/ipc"
 import "github.com/electriccheffer/Syncr/internal/fsutil"
 
@@ -337,7 +338,7 @@ func TestAddCommandUnixDialerErrorsMissingSocket(t *testing.T){
 	
 	remote := "123.456.789.123"
 	connection := NewUnixConnectionMock(nil,nil)
-	dialer := NewUnixDialerMock(connection,os.ErrNotExist)
+	dialer := NewUnixDialerMock(connection,syscall.ENOENT)
 	opener := &fsutil.FileOpener{}
 	addCommand := NewAddCommand(filePath,remote,dialer,connection,opener)
 	err = addCommand.Run()
@@ -358,7 +359,40 @@ func TestAddCommandUnixDialerErrorsMissingSocket(t *testing.T){
 		
 }
 
-//Not a socket 
+//Not a socket
+func TestAddcommandUnixDialerErrorsNotSocketFile(t *testing.T){
+	
+	directory := t.TempDir()
+	filePath := filepath.Join(directory,"syncfile")
+	flags := os.O_CREATE
+	mode := os.FileMode(0666)
+	file,err := os.OpenFile(filePath,flags,mode)
+	defer file.Close()
+	if err != nil {
+		t.Errorf("unexpected error creating sync file:%s",err.Error())
+	}
+	
+	remote := "123.456.789.123"
+	connection := NewUnixConnectionMock(nil,nil)
+	dialer := NewUnixDialerMock(connection,syscall.ENOTSOCK)
+	opener := &fsutil.FileOpener{}
+	addCommand := NewAddCommand(filePath,remote,dialer,connection,opener)
+	err = addCommand.Run()
+	if err == nil{
+		t.Error("expected error none thrown")
+	}else{
+		var socketError *ipc.SocketError
+		if errors.As(err,&socketError){
+			if socketError.Code != ipc.NotSocketFile{
+				t.Errorf("incorrect error code expected:%d got:%d",
+								ipc.NotSocketFile,
+								socketError.Code)
+			}  
+		}else{
+			t.Error("error is of incorrect type")
+		}	
+	}
+} 
 //No listener
 //No permissions
 

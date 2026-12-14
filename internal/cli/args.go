@@ -42,11 +42,18 @@ func (ac *AddCommand) Run()error{
 		//TODO: Test UnixDialer errors 
 		connection, err := ac.Dialer.DialUnix()
 		if err != nil {
-			if errors.Is(err,os.ErrNotExist){
+			if errors.Is(err,syscall.ENOENT){
 				return &ipc.SocketError{
 					Code:ipc.MissingSocketFile,
 					Type:ipc.ErrorMissingSocket,
 					Message:"socket file does not exist",
+				}
+			}
+			if errors.Is(err,syscall.ENOTSOCK){
+				return &ipc.SocketError{
+					Code:ipc.NotSocketFile,
+					Type:ipc.ErrorNotSocketFile,
+					Message:"not a socket file", 
 				}
 			}
 			return err 
